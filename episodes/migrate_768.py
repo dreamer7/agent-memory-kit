@@ -19,7 +19,7 @@ print(f"model loaded in {time.time()-t0:.1f}s", flush=True)
 def embed_text(coll, payload):
     """Текст, из которого строился вектор (совпадает с core.py/episodic.py)."""
     c = payload.get("content") or payload.get("name") or ""
-    if coll == "hermes_entities":
+    if coll.endswith("entities"):
         return f"passage: {payload.get('name','')}"
     return f"passage: {c}"
 
