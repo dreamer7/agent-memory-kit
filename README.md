@@ -76,7 +76,7 @@ patches/    hermes-mem0-batching.patch (6-turn sync batching for the Hermes mem0
 infra/      docker-compose.yml (Qdrant), systemd units
 scripts/    mem0_patch_guard.sh (patch survival across upstream updates)
 docs/       pitfalls.md — 12 lessons, each one cost real debugging time;
-          latency.md (3 s → 0.2 s audit), hybrid-and-dedup.md (retrieval + dedup design), embeddings.md (384→768 migration)
+          latency.md (3 s → 0.2 s audit), hybrid-and-dedup.md (retrieval + dedup design), embeddings.md (384→768 migration); every doc has a `.ru.md` twin
 ```
 
 ## What this is not

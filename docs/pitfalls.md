@@ -1,5 +1,6 @@
 # Pitfalls (each cost a debugging session)
 
+[Русская версия](pitfalls.ru.md)
 1. **mem0 silently disables BM25** when `fastembed` is missing in the runtime venv —
    the "BM25 keyword search disabled" warning buries in startup logs. Keyword recall
    quietly drops; re-check after every dependency/environment change.

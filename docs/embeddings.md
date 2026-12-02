@@ -1,5 +1,6 @@
 # Embeddings: why 768-d multilingual replaced 384-d English
 
+[Русская версия](embeddings.ru.md)
 ## The wrong model we started with
 
 The first pipeline used `BAAI/bge-small-en-v1.5` — 384-d, **English-only**.

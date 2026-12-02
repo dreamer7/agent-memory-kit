@@ -1,5 +1,6 @@
 # Latency: seconds → milliseconds
 
+[Русская версия](latency.ru.md)
 Measured during the November audit of a live mem0 pipeline (personal assistant,
 ~2k messages/day). The search path felt "3 seconds slow"; the culprit was never
 the vector search itself — it was everything *around* it.

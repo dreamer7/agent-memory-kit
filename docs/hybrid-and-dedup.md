@@ -1,5 +1,6 @@
 # Hybrid retrieval & the dedup story
 
+[Русская версия](hybrid-and-dedup.ru.md)
 The two design decisions people most often rebuild wrong. Code lives in
 `episodes/episodic.py` (retrieval) and `hygiene/` + `episodes/auto_episode_job.py` (dedup);
 this is the rationale.
