@@ -1,0 +1,18 @@
+[Unit]
+Description=Qdrant mem0 vector store (Docker Compose)
+Documentation=https://qdrant.tech
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/mem0_infra
+ExecStartPre=/usr/bin/docker compose up -d --remove-orphans
+ExecStart=/usr/bin/docker compose up
+ExecStop=/usr/bin/docker compose down
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

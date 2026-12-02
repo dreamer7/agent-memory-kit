@@ -1,0 +1,95 @@
+--- a/plugins/mem0/__init__.py
++++ b/plugins/mem0/__init__.py
+@@ -132,6 +132,9 @@
+         self._mode, self._api_key, self._host, self._user_id, self._agent_id = "platform", "", "", _DEFAULT_USER_ID, "hermes"
+         self._rerank_default, self._channel = False, "cli"  # channel = gateway name (cli/telegram/discord/...)
+         self._sync_max_chars = _SYNC_MSG_MAX_CHARS
++        # A1 batching (2026-12-02): accumulate turns, extract once per N turns instead of per turn.
++        self._sync_batch: list[dict] = []
++        self._sync_batch_turns = 6
+         self._prefetch_query = self._prefetch_result = ""
+         self._prefetch_done = self._atexit_registered = False
+         self._consecutive_failures, self._breaker_open_until = 0, 0.0  # circuit breaker state
+@@ -240,6 +243,10 @@
+             self._sync_max_chars = int(cfg.get("sync_max_chars") or _SYNC_MSG_MAX_CHARS)
+         except (ValueError, TypeError):
+             self._sync_max_chars = _SYNC_MSG_MAX_CHARS
++        try:
++            self._sync_batch_turns = max(1, int(cfg.get("sync_batch_turns") or 6))
++        except (ValueError, TypeError):
++            self._sync_batch_turns = 6
+         self._backend = self._create_backend()
+         if self._backend and not self._atexit_registered:
+             atexit.register(self.shutdown)
+@@ -302,29 +309,49 @@
+             thread.join(timeout=_PREFETCH_WAIT_SECS)
+         return self._consume_prefetch_result(query) or ""  # slow backend: skip injection; mem0_search remains the backstop
+ 
+-    def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "") -> None:
+-        """Send the turn to Mem0 for server-side fact extraction (non-blocking)."""
+-        if self._backend is None or self._is_breaker_open():
+-            return
++    # A1 (2026-12-02): turns whose user-content starts with these are noise for fact
++    # extraction (cron deliveries, system wrappers) — never buffered for sync.
++    _SYNC_SKIP_PREFIXES = (
++        "[Cron delivery", "[OUT-OF-BAND", "[Context from the interrupted",
++        "Gateway message origin", "[SYSTEM", "[The user sent an image", "<system",
++    )
++
++    def _flush_sync_batch(self) -> None:
++        """Extract the accumulated turn batch in one infer=True call."""
++        with self._sync_lock:
++            if not self._sync_batch:
++                return
++            messages, self._sync_batch = self._sync_batch, []
+ 
+         def _sync():
+-            if self._backend is not None:
+-                messages = [
+-                    {"role": "user", "content": _truncate_for_sync(user_content, self._sync_max_chars)},
+-                    {"role": "assistant", "content": _truncate_for_sync(assistant_content, self._sync_max_chars)},
+-                ]
+-                self._try(lambda: self._add(messages, infer=True), logger.warning, "Mem0 sync failed: %s")
++            self._try(lambda: self._add(messages, infer=True), logger.warning, "Mem0 sync failed: %s")
+ 
+         with self._sync_lock:
+             prev = self._sync_thread
+         if prev and prev.is_alive():
+             prev.join(timeout=5.0)
+             if prev.is_alive():
++                # previous batch still extracting: put this one back, next turn retries
++                with self._sync_lock:
++                    self._sync_batch = messages + self._sync_batch
+                 return
+         with self._sync_lock:
+             self._sync_thread = spawn_context_thread(_sync, name="mem0-sync")
+             self._sync_thread.start()
+ 
++    def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "") -> None:
++        """Buffer the turn; extract in batches of ``sync_batch_turns`` (A1, 2026-12-02)."""
++        if self._backend is None or self._is_breaker_open():
++            return
++        if (user_content or "").startswith(self._SYNC_SKIP_PREFIXES):
++            return
++        with self._sync_lock:
++            self._sync_batch.append({"role": "user", "content": _truncate_for_sync(user_content, self._sync_max_chars)})
++            self._sync_batch.append({"role": "assistant", "content": _truncate_for_sync(assistant_content, self._sync_max_chars)})
++            due = len(self._sync_batch) >= 2 * self._sync_batch_turns
++        if due:
++            self._flush_sync_batch()
++
+     def get_tool_schemas(self) -> List[Dict[str, Any]]:
+         return list(TOOL_SCHEMAS)
+ 
+@@ -412,6 +439,11 @@
+                 self._backend = None
+ 
+     def shutdown(self) -> None:
++        # don't lose the partial batch on exit
++        try:
++            self._flush_sync_batch()
++        except Exception:
++            logger.debug("mem0 batch flush at shutdown failed", exc_info=True)
+         for t in (self._prefetch_thread, self._sync_thread):
+             if t and t.is_alive():
+                 # Extraction can outlast five seconds. Closing storage underneath it

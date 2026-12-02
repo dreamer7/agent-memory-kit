@@ -1,0 +1,21 @@
+[Unit]
+Description=Mem0 resident FastEmbed embedding service (mpnet-base-v2)
+After=network.target qdrant-mem0.service
+
+[Service]
+Type=simple
+ExecStart=/root/mem_system/.venv/bin/python3 /root/mem_system/embed_server.py
+Restart=always
+RestartSec=3
+Environment=FASTEMBED_CACHE_PATH=/opt/fastembed_cache
+Nice=5
+# потолок подстрахуем после замера фактического RSS
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
+
+# This is a drop-in unit file extension, created via "systemctl set-property"
+# or an equivalent operation. Do not edit.
+[Service]
+MemoryMax=2621440000
