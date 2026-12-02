@@ -75,7 +75,8 @@ embed/      embed_server.py (stdlib+fastembed, OpenAI-совместимый), �
 patches/    hermes-mem0-batching.patch (батч-синк по 6 ходов для плагина mem0 в Hermes)
 infra/      docker-compose.yml (Qdrant), systemd-юниты
 scripts/    mem0_patch_guard.sh (выживание патчей сквозь апгрейды апстрима)
-docs/       pitfalls.md — 12 уроков, каждый стоил реального дебага
+docs/       pitfalls.md — 12 уроков, каждый стоил реального дебага;
+          latency.md (аудит 3 с → 0.2 с), hybrid-and-dedup.md (поиск и дедуп: дизайн и почему)
 ```
 
 ## Чем это не является
