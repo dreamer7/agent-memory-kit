@@ -1,6 +1,6 @@
 # agent-memory-kit
 
-[English](README.md) · **Русская версия**
+**[English](README.md)** · [Русская версия](README.ru.md)
 
 **Production hardening for mem0-style agent long-term memory.** One year of real
 use on a personal AI assistant taught us that out-of-the-box memory pipelines
